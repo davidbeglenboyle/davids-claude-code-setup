@@ -52,8 +52,9 @@ Create `~/.claude/bin/sendemail`:
 #!/bin/bash
 # Send email via Gmail SMTP
 
-# Read credentials
-APP_PASSWORD=$(cat ~/.config/secrets/gmail-app-password)
+# Read the sender address. The app password is NOT read here: the Python step
+# reads it from its 0600 file at the moment it logs in, so it never sits in an
+# environment variable that other code in the process could read.
 SENDER_EMAIL=$(cat ~/.config/secrets/gmail-sender-email)
 DEFAULT_TO="$SENDER_EMAIL"  # Default: send to yourself
 
@@ -86,8 +87,12 @@ fi
 # so the shell never splices email text into the Python source. Do not
 # "simplify" this back to $BODY inside the script: an email body containing
 # a closing quote would then run as code.
-SUBJECT="$SUBJECT" BODY="$BODY" TO="$TO" SENDER_EMAIL="$SENDER_EMAIL" APP_PASSWORD="$APP_PASSWORD" \
-python3 - << 'PY'
+# -I (isolated mode) matters: a program read from stdin would otherwise import
+# modules from the CURRENT folder first, so a file called smtplib.py or ssl.py
+# in whatever project you are working in would run instead of Python's own.
+# -I ignores the current folder, user site-packages and PYTHON* variables.
+SUBJECT="$SUBJECT" BODY="$BODY" TO="$TO" SENDER_EMAIL="$SENDER_EMAIL" \
+/usr/bin/python3 -I - << 'PY'
 import os
 import smtplib
 import ssl
@@ -101,7 +106,8 @@ msg['To'] = os.environ['TO']
 # Verify Gmail's certificate before the app password is sent: without a context,
 # SMTP_SSL does not check who it is talking to.
 with smtplib.SMTP_SSL('smtp.gmail.com', 465, context=ssl.create_default_context(), timeout=30) as server:
-    server.login(os.environ['SENDER_EMAIL'], os.environ['APP_PASSWORD'])
+    with open(os.path.expanduser('~/.config/secrets/gmail-app-password')) as f:
+        server.login(os.environ['SENDER_EMAIL'], f.read().strip())
     server.send_message(msg)
 
 print(f"Email sent to {os.environ['TO']}")

@@ -142,11 +142,17 @@ def get_credentials():
         print(f"ERROR: No token found at {TOKEN_PATH}")
         print("Run: python3 ~/.config/google-docs/gdocs_auth.py")
         sys.exit(1)
+    # The token holds a refresh token and client secret: keep it private even if an
+    # older setup script created it world-readable.
+    os.chmod(TOKEN_PATH, 0o600)
     creds = Credentials.from_authorized_user_file(TOKEN_PATH, SCOPES)
     if creds.expired and creds.refresh_token:
         creds.refresh(Request())
-        with open(TOKEN_PATH, 'w') as f:
+        # Rewrite private (0600) from the first byte; open(..., 'w') keeps a loose old mode
+        fd = os.open(TOKEN_PATH, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'w') as f:
             f.write(creds.to_json())
+        os.chmod(TOKEN_PATH, 0o600)
     return creds
 
 

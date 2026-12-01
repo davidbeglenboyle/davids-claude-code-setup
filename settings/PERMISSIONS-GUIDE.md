@@ -33,14 +33,22 @@ You can pre-approve actions by adding them to `~/.claude/settings.json`.
 ### Bash Commands
 
 ```json
-"Bash(command:*)"        // Any arguments to command
-"Bash(git:*)"            // All git operations
-"Bash(npm:*)"            // All npm operations
-"Bash(python3:*)"        // All python3 scripts
-"Bash(~/bin/*)"          // Scripts in your bin folder
+"Bash(git status)"           // One exact command
+"Bash(npm run test)"         // One exact command you trust
+"Bash(ls:*)"                 // A harmless read-only tool, any arguments
+"Bash(~/bin/my-report)"      // One named script you wrote and reviewed
 ```
 
-**The `*` wildcard** matches any arguments.
+**The `:*` wildcard** matches any arguments, so use it only for commands that are harmless with
+ANY arguments (`ls`, `pwd`, `wc`). Never use it on an interpreter, package manager, network client,
+git, or a whole scripts folder. These look convenient and are NOT safe; do not add them:
+
+```json
+"Bash(git:*)"        // NO: git can run any code (hooks, aliases, -c options) and overwrite files
+"Bash(npm:*)"        // NO: npm runs package install scripts
+"Bash(python3:*)"    // NO: runs any code
+"Bash(~/bin/*)"      // NO: any script in that folder, including one the agent just wrote
+```
 
 ### Web Access
 
@@ -55,12 +63,16 @@ You can pre-approve actions by adding them to `~/.claude/settings.json`.
 ### File Writes
 
 ```json
-"Write(~/.claude/*)"     // Claude's own config
-"Write(/tmp/*)"          // Temp files
-"Write(~/projects/*)"    // Your projects folder
+"Write(./scratch/**)"    // A scratch folder inside the current project
 ```
 
-**Be careful:** Don't add `Write(~/*)`—that's too broad.
+Do not pre-approve writes to these; let each one prompt:
+
+```json
+"Write(~/.claude/*)"     // NO: Claude's own settings, hooks and skills; a write here can switch off every safeguard
+"Write(/tmp/*)"          // NO: shared with every other program on the machine
+"Write(~/*)"             // NO: your whole home folder, including shell start-up files
+```
 
 ### Skills
 
@@ -133,11 +145,16 @@ Contains:
 ## Adding Permissions Incrementally
 
 When Claude asks permission:
-1. Approve the action
-2. Choose "Always allow" if it's something you'll use often
-3. The permission is added to `settings.local.json`
+1. Approve the action once
+2. Choose "Always allow" ONLY for a command that is harmless with any arguments (`ls`, `pwd`,
+   `wc`) or one exact command you trust. Never for an interpreter (`python3`, `node`), a package
+   manager (`npm`, `pip`, `brew`), a network client (`curl`, `wget`), git beyond the exact
+   read-only forms above, or writes to `~/.claude/`: approve those one call at a time
+3. The permission is added to `settings.local.json`. Open it and check the rule that was actually
+   stored: "Always allow" can save a wider pattern than the one command you saw
 
-Periodically review `settings.local.json` and move useful patterns to `settings.json`.
+Periodically review `settings.local.json`. Move a rule to the global `settings.json` only if it
+passes the "Keep the allow-list narrow" test above; delete any broad rule you find.
 
 ## Cleaning Up Permissions
 
@@ -147,10 +164,11 @@ Over time, `settings.local.json` accumulates cruft:
 - Project-specific paths
 
 **Quarterly cleanup:**
-1. Open `settings.local.json`
-2. Remove project-specific entries
-3. Remove one-time commands
-4. Move frequently-used patterns to `settings.json`
+1. Open `settings.local.json` and `settings.json`
+2. Remove project-specific entries and one-time commands
+3. Remove every broad rule: a `:*` wildcard on an interpreter, package manager, network client or
+   git, a whole-folder script rule, and any write rule for `~/.claude/`, `/tmp/` or `~/`
+4. Move a frequently used rule to `settings.json` only if it passes "Keep the allow-list narrow"
 
 ## Environment Variables
 

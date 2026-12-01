@@ -248,12 +248,14 @@ UPSTASH_REDIS_REST_TOKEN=your_token
 ```
 
 ```bash
-# Install dependencies
+# Install dependencies (these are the packages the templates import)
 npm install @ai-sdk/google ai @ai-sdk/react @vercel/blob
-
-# Or if using separate packages
-npm install google-genai
 ```
+
+Install only packages the templates import, under their publisher's own scope. Google's
+JavaScript SDK, if you ever need it directly, is `@google/genai`; never an unscoped look-alike
+such as `google-genai`, which Google does not publish and anyone could register. Pin versions in
+`package.json` and commit the lockfile.
 
 ---
 

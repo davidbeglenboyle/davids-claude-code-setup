@@ -36,14 +36,14 @@
       "// TEXT PROCESSING",
       "// ─────────────────────────────────────────────────────────────────",
       "Bash(wc:*)",
-      "Bash(diff:*)",
+      "// Not diff:*: 'diff /dev/null <any file>' prints that file. Let it prompt.",
 
       "// ─────────────────────────────────────────────────────────────────",
       "// MACOS UTILITIES",
       "// ─────────────────────────────────────────────────────────────────",
       "Bash(pbcopy:*)",
-      "Bash(pbpaste:*)",
-      "Bash(mdfind:*)",
+      "// Not pbpaste (reads your clipboard, often a password) or mdfind (searches",
+      "// your whole disk). Let them prompt.",
 
       "// ─────────────────────────────────────────────────────────────────",
       "// WEB ACCESS",

@@ -77,13 +77,18 @@ Or add to Claude Code's settings.json:
 
 ### 5. Install MCP Server
 
-The callme skill requires the callme MCP server. Install it:
+The callme skill requires a callme MCP server. **There is no official package for it:** Anthropic
+does not publish one, and there is no `@anthropic/mcp-callme` on npm. Do not install any package by
+a guessed name: whoever registers that name decides what runs on your machine, and this server
+holds your Telegram bot token and its replies are treated as your own words.
+
+Use a server whose source you have read yourself (or written), and run it from a fixed copy:
 
 ```bash
-# If using npm
-npm install -g @anthropic/mcp-callme
-
-# Or check Anthropic's MCP server repository for latest installation method
+# Example: a server you have reviewed, pinned to the exact commit you reviewed
+git clone https://github.com/<owner>/<callme-server-repo> ~/.local/share/callme-server
+git -C ~/.local/share/callme-server checkout <reviewed-commit-sha>
+# then install its dependencies from its lockfile only (for example `npm ci`)
 ```
 
 Add to your MCP configuration (typically in Claude Code settings or a dedicated MCP config file).

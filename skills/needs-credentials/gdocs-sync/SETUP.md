@@ -75,6 +75,7 @@ def authenticate():
     creds = None
 
     if TOKEN_PATH.exists():
+        os.chmod(TOKEN_PATH, 0o600)  # repair a token an older version left readable by others
         creds = Credentials.from_authorized_user_file(str(TOKEN_PATH), SCOPES)
 
     if not creds or not creds.valid:
