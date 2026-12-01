@@ -107,6 +107,7 @@ Save as `~/.config/google-docs/gdocs_sync.py`:
 """Sync Markdown to Google Docs with stable URLs."""
 import argparse
 import json
+import os
 from pathlib import Path
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
@@ -119,6 +120,7 @@ SCOPES = [
 ]
 
 def get_services():
+    os.chmod(TOKEN_PATH, 0o600)  # keep the token private even if an older setup left it open
     creds = Credentials.from_authorized_user_file(str(TOKEN_PATH), SCOPES)
     docs = build('docs', 'v1', credentials=creds)
     drive = build('drive', 'v3', credentials=creds)

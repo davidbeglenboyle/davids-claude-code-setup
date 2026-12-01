@@ -58,15 +58,13 @@ chmod +x ~/.claude/bin/your-script
 
 ### Permissions
 
-Add to `settings.json`:
-```json
-"Bash(~/.claude/bin/*)"
-```
+Do not pre-approve the whole folder (`Bash(~/.claude/bin/*)`): any script placed there, including
+one the agent has just written, would then run with no prompt. Approve one named script at a time,
+and only if it is harmless with any arguments.
 
-Or specific scripts:
-```json
-"Bash(~/.claude/bin/sendemail:*)"
-```
+Leave `sendemail` to prompt each time: it can mail any file to any address, so a hidden
+instruction in a page or document could use it to send your data out. The prompt lets you check
+the recipient and the attachment.
 
 ### Best Practices
 

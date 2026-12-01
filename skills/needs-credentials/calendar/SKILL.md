@@ -27,6 +27,7 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
 TOKEN_PATH = os.path.expanduser("~/.config/google-calendar/token.json")
+os.chmod(TOKEN_PATH, 0o600)  # keep the token private
 creds = Credentials.from_authorized_user_file(TOKEN_PATH, ['https://www.googleapis.com/auth/calendar'])
 service = build('calendar', 'v3', credentials=creds)
 

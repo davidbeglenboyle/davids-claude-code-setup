@@ -62,11 +62,13 @@ git, or a whole scripts folder. These look convenient and are NOT safe; do not a
 
 ### File Writes
 
+File-writing rules are written as `Edit(...)`; they cover the Write tool too.
+
 ```json
-"Write(./scratch/**)"    // A scratch folder inside the current project
+"Edit(./scratch/**)"     // A scratch folder inside the current project
 ```
 
-Do not pre-approve writes to these; let each one prompt:
+Do not pre-approve writes to these (as `Edit(...)` or `Write(...)`); let each one prompt:
 
 ```json
 "Write(~/.claude/*)"     // NO: Claude's own settings, hooks and skills; a write here can switch off every safeguard

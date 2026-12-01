@@ -257,7 +257,8 @@ Add client brand rubrics by editing the `BRAND_RUBRICS` dict at the top of the s
 
 1. Check `settings.json` syntax (valid JSON?)
 2. Look for typos in permission patterns
-3. Try broader pattern temporarily: `"Bash(*)"` (then narrow down)
+3. Run `/permissions` in Claude Code to see which rule matched or is missing. Never add `"Bash(*)"`,
+   even briefly: it approves every command, including ones a web page or document slipped in
 
 ### Credentials Not Loading
 

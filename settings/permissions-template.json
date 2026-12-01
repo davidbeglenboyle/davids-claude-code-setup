@@ -65,8 +65,9 @@
       "// FILE WRITES",
       "// Keep this narrow. Write(~/.claude/*) would let injected text rewrite",
       "// your own settings, hooks and skills. Allow a project scratch folder.",
+      "// Edit(...) rules cover every file-writing tool, including Write.",
       "// ─────────────────────────────────────────────────────────────────",
-      "Write(./tmp/*)"
+      "Edit(./tmp/**)"
     ],
     "deny": [
       "// ─────────────────────────────────────────────────────────────────",

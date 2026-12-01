@@ -5,11 +5,9 @@ description: Implements Manus-style file-based planning for complex tasks. Invok
 user-invocable: true
 # Pre-approve only the three planning files and reading inside the project. Anything else
 # (files elsewhere, ~/.claude, shell start-up files, this skill's own folder) still prompts.
+# Edit(...) rules cover the Write tool too (Claude Code applies Edit rules to every file-writing tool).
 allowed-tools:
   - Read(./**)
-  - Write(./task_plan.md)
-  - Write(./findings.md)
-  - Write(./progress.md)
   - Edit(./task_plan.md)
   - Edit(./findings.md)
   - Edit(./progress.md)
