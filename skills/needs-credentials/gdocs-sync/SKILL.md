@@ -68,9 +68,9 @@ The script outputs:
 
 Example:
 ```
-Updating existing document: 1w5mHT-E0qLXYcyYfet8g3UswhVd9AQ41yo-bs_XZavk
+Updating existing document: YOUR_DOC_ID
 ✅ Document updated
-📄 URL: https://docs.google.com/document/d/1w5mHT-E0qLXYcyYfet8g3UswhVd9AQ41yo-bs_XZavk/edit
+📄 URL: https://docs.google.com/document/d/YOUR_DOC_ID/edit
 ```
 
 ## Troubleshooting

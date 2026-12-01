@@ -71,6 +71,7 @@ def authenticate():
     creds = None
 
     if TOKEN_PATH.exists():
+        os.chmod(TOKEN_PATH, 0o600)  # repair a token an older version left readable by others
         creds = Credentials.from_authorized_user_file(str(TOKEN_PATH), SCOPES)
 
     if not creds or not creds.valid:
@@ -110,6 +111,7 @@ from googleapiclient.discovery import build
 import os
 
 TOKEN_PATH = os.path.expanduser("~/.config/google-calendar/token.json")
+os.chmod(TOKEN_PATH, 0o600)  # keep the token private
 creds = Credentials.from_authorized_user_file(TOKEN_PATH, ['https://www.googleapis.com/auth/calendar'])
 service = build('calendar', 'v3', credentials=creds)
 

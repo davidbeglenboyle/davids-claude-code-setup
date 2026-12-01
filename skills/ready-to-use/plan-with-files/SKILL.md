@@ -3,12 +3,14 @@ name: plan-with-files
 version: "2.10.0"
 description: Implements Manus-style file-based planning for complex tasks. Invoke with /plan-with-files. Creates task_plan.md, findings.md, and progress.md. Use when starting complex multi-step tasks, research projects, or any task requiring >5 tool calls. Now with automatic session recovery after /clear.
 user-invocable: true
+# Pre-approve only the three planning files and reading inside the project. Anything else
+# (files elsewhere, ~/.claude, shell start-up files, this skill's own folder) still prompts.
+# Edit(...) rules cover the Write tool too (Claude Code applies Edit rules to every file-writing tool).
 allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+  - Read(./**)
+  - Edit(./task_plan.md)
+  - Edit(./findings.md)
+  - Edit(./progress.md)
 hooks:
   PreToolUse:
     - matcher: "Write|Edit|Bash|Read|Glob|Grep"
@@ -23,31 +25,18 @@ hooks:
   Stop:
     - hooks:
         - type: command
+          # The check is written out here, not run from a script file, so nothing the agent
+          # can edit decides what this hook executes. Same logic as scripts/check-complete.sh.
           command: |
-            SCRIPT_DIR="${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/skills/plan-with-files}/scripts"
-
-            IS_WINDOWS=0
-            if [ "${OS-}" = "Windows_NT" ]; then
-              IS_WINDOWS=1
-            else
-              UNAME_S="$(uname -s 2>/dev/null || echo '')"
-              case "$UNAME_S" in
-                CYGWIN*|MINGW*|MSYS*) IS_WINDOWS=1 ;;
-              esac
+            [ -f task_plan.md ] || exit 0
+            TOTAL=$(grep -c '### Phase' task_plan.md || true)
+            COMPLETE=$(grep -cF '**Status:** complete' task_plan.md || true)
+            echo "[plan-with-files] Phases complete: ${COMPLETE:-0} of ${TOTAL:-0}"
+            if [ "${TOTAL:-0}" -gt 0 ] && [ "${COMPLETE:-0}" -eq "${TOTAL:-0}" ]; then
+              exit 0
             fi
-
-            if [ "$IS_WINDOWS" -eq 1 ]; then
-              if command -v pwsh >/dev/null 2>&1; then
-                pwsh -ExecutionPolicy Bypass -File "$SCRIPT_DIR/check-complete.ps1" 2>/dev/null ||
-                powershell -ExecutionPolicy Bypass -File "$SCRIPT_DIR/check-complete.ps1" 2>/dev/null ||
-                sh "$SCRIPT_DIR/check-complete.sh"
-              else
-                powershell -ExecutionPolicy Bypass -File "$SCRIPT_DIR/check-complete.ps1" 2>/dev/null ||
-                sh "$SCRIPT_DIR/check-complete.sh"
-              fi
-            else
-              sh "$SCRIPT_DIR/check-complete.sh"
-            fi
+            echo "[plan-with-files] TASK NOT COMPLETE: do not stop until all phases are complete." >&2
+            exit 1
 ---
 
 # Planning with Files
@@ -62,6 +51,9 @@ Work like Manus: Use persistent markdown files as your "working memory on disk."
 # Linux/macOS
 $(command -v python3 || command -v python) ${CLAUDE_PLUGIN_ROOT}/scripts/session-catchup.py "$(pwd)"
 ```
+
+This step is not pre-approved, so Claude Code will ask. Approve that one command; do not answer
+with a blanket rule such as `Bash(python3:*)`, which would let any text Claude reads run code.
 
 ```powershell
 # Windows PowerShell

@@ -6,6 +6,23 @@ license: Proprietary. LICENSE.txt has complete terms
 
 # PPTX creation, editing, and analysis
 
+## Helper scripts: run them only from this skill's own folder
+
+Every helper below (`ooxml/scripts/unpack.py`, `validate.py`, `pack.py`, `scripts/inventory.py`,
+`scripts/replace.py`, `scripts/thumbnail.py`, `scripts/rearrange.py`, `scripts/html2pptx.js`) is
+run from the installed skill folder by its full path, for example
+`SKILL_DIR=~/.claude/skills/pptx` and then `python3 "$SKILL_DIR/ooxml/scripts/unpack.py" ...`.
+
+* **Never search the working folder for a helper** (no `find . -name unpack.py`) and never run a
+  script of that name from the user's project, an unpacked archive or a downloaded folder: anyone
+  who supplied those files could have planted it.
+* **If a helper is missing from `$SKILL_DIR`, stop and tell the user.** This shareable copy ships
+  only `scripts/html2pptx.js`, `scripts/rearrange.py` and `scripts/thumbnail.py`; the `ooxml/`
+  helpers, `inventory.py` and `replace.py` come from the original pptx skill these instructions
+  were taken from, and must be installed into `$SKILL_DIR` before the workflows that use them.
+* In build scripts, load html2pptx by its full path (`require(process.env.HOME + '/.claude/skills/pptx/scripts/html2pptx.js')`),
+  not `require('./html2pptx')` from the project.
+
 ## Overview
 
 A user may ask you to create, edit, or analyze the contents of a .pptx file. A .pptx file is essentially a ZIP archive containing XML files and other resources that you can read or edit. You have different tools and workflows available for different tasks.
@@ -17,16 +34,16 @@ If you just need to read the text contents of a presentation, you should convert
 
 ```bash
 # Convert document to markdown
-python -m markitdown path-to-file.pptx
+markitdown path-to-file.pptx
 ```
 
 ### Raw XML access
 You need raw XML access for: comments, speaker notes, slide layouts, animations, design elements, and complex formatting. For any of these features, you'll need to unpack a presentation and read its raw XML contents.
 
 #### Unpacking a file
-`python ooxml/scripts/unpack.py <office_file> <output_dir>`
+`python3 "$SKILL_DIR/ooxml/scripts/unpack.py" <office_file> <output_dir>`
 
-**Note**: The unpack.py script is located at `skills/pptx/ooxml/scripts/unpack.py` relative to the project root. If the script doesn't exist at this path, use `find . -name "unpack.py"` to locate it.
+**Note**: Run unpack.py only from the installed skill folder (`$SKILL_DIR`, see "Helper scripts" above). If it is not there, stop and tell the user; never search the project for a file of that name.
 
 #### Key file structures
 * `ppt/presentation.xml` - Main presentation metadata and slide references
@@ -159,7 +176,7 @@ When creating a new PowerPoint presentation from scratch, use the **html2pptx** 
    - Add charts and tables to placeholder areas using PptxGenJS API
    - Save the presentation using `pptx.writeFile()`
 4. **Visual validation**: Generate thumbnails and inspect for layout issues
-   - Create thumbnail grid: `python scripts/thumbnail.py output.pptx workspace/thumbnails --cols 4`
+   - Create thumbnail grid: `python3 "$SKILL_DIR/scripts/thumbnail.py" output.pptx workspace/thumbnails --cols 4`
    - Read and carefully examine the thumbnail image for:
      - **Text cutoff**: Text being cut off by header bars, shapes, or slide edges
      - **Text overlap**: Text overlapping with other text or shapes
@@ -174,10 +191,10 @@ When edit slides in an existing PowerPoint presentation, you need to work with t
 
 ### Workflow
 1. **MANDATORY - READ ENTIRE FILE**: Read [`ooxml.md`](ooxml.md) (~500 lines) completely from start to finish.  **NEVER set any range limits when reading this file.**  Read the full file content for detailed guidance on OOXML structure and editing workflows before any presentation editing.
-2. Unpack the presentation: `python ooxml/scripts/unpack.py <office_file> <output_dir>`
+2. Unpack the presentation: `python3 "$SKILL_DIR/ooxml/scripts/unpack.py" <office_file> <output_dir>`
 3. Edit the XML files (primarily `ppt/slides/slide{N}.xml` and related files)
-4. **CRITICAL**: Validate immediately after each edit and fix any validation errors before proceeding: `python ooxml/scripts/validate.py <dir> --original <file>`
-5. Pack the final presentation: `python ooxml/scripts/pack.py <input_directory> <office_file>`
+4. **CRITICAL**: Validate immediately after each edit and fix any validation errors before proceeding: `python3 "$SKILL_DIR/ooxml/scripts/validate.py" <dir> --original <file>`
+5. Pack the final presentation: `python3 "$SKILL_DIR/ooxml/scripts/pack.py" <input_directory> <office_file>`
 
 ## Creating a new PowerPoint presentation **using a template**
 
@@ -185,9 +202,9 @@ When you need to create a presentation that follows an existing template's desig
 
 ### Workflow
 1. **Extract template text AND create visual thumbnail grid**:
-   * Extract text: `python -m markitdown template.pptx > template-content.md`
+   * Extract text: `markitdown template.pptx > template-content.md`
    * Read `template-content.md`: Read the entire file to understand the contents of the template presentation. **NEVER set any range limits when reading this file.**
-   * Create thumbnail grids: `python scripts/thumbnail.py template.pptx`
+   * Create thumbnail grids: `python3 "$SKILL_DIR/scripts/thumbnail.py" template.pptx`
    * See [Creating Thumbnail Grids](#creating-thumbnail-grids) section for more details
 
 2. **Analyze template and save inventory to a file**:
@@ -245,7 +262,7 @@ When you need to create a presentation that follows an existing template's desig
 4. **Duplicate, reorder, and delete slides using `rearrange.py`**:
    * Use the `scripts/rearrange.py` script to create a new presentation with slides in the desired order:
      ```bash
-     python scripts/rearrange.py template.pptx working.pptx 0,34,34,50,52
+     python3 "$SKILL_DIR/scripts/rearrange.py" template.pptx working.pptx 0,34,34,50,52
      ```
    * The script handles duplicating repeated slides, deleting unused slides, and reordering automatically
    * Slide indices are 0-based (first slide is 0, second is 1, etc.)
@@ -254,7 +271,7 @@ When you need to create a presentation that follows an existing template's desig
 5. **Extract ALL text using the `inventory.py` script**:
    * **Run inventory extraction**:
      ```bash
-     python scripts/inventory.py working.pptx text-inventory.json
+     python3 "$SKILL_DIR/scripts/inventory.py" working.pptx text-inventory.json
      ```
    * **Read text-inventory.json**: Read the entire text-inventory.json file to understand all shapes and their properties. **NEVER set any range limits when reading this file.**
 
@@ -381,7 +398,7 @@ When you need to create a presentation that follows an existing template's desig
 
 7. **Apply replacements using the `replace.py` script**
    ```bash
-   python scripts/replace.py working.pptx replacement-text.json output.pptx
+   python3 "$SKILL_DIR/scripts/replace.py" working.pptx replacement-text.json output.pptx
    ```
 
    The script will:
@@ -410,13 +427,13 @@ When you need to create a presentation that follows an existing template's desig
 To create visual thumbnail grids of PowerPoint slides for quick analysis and reference:
 
 ```bash
-python scripts/thumbnail.py template.pptx [output_prefix]
+python3 "$SKILL_DIR/scripts/thumbnail.py" template.pptx [output_prefix]
 ```
 
 **Features**:
 - Creates: `thumbnails.jpg` (or `thumbnails-1.jpg`, `thumbnails-2.jpg`, etc. for large decks)
 - Default: 5 columns, max 30 slides per grid (5×6)
-- Custom prefix: `python scripts/thumbnail.py template.pptx my-grid`
+- Custom prefix: `python3 "$SKILL_DIR/scripts/thumbnail.py" template.pptx my-grid`
   - Note: The output prefix should include the path if you want output in a specific directory (e.g., `workspace/my-grid`)
 - Adjust columns: `--cols 4` (range: 3-6, affects slides per grid)
 - Grid limits: 3 cols = 12 slides/grid, 4 cols = 20, 5 cols = 30, 6 cols = 42
@@ -431,10 +448,10 @@ python scripts/thumbnail.py template.pptx [output_prefix]
 **Examples**:
 ```bash
 # Basic usage
-python scripts/thumbnail.py presentation.pptx
+python3 "$SKILL_DIR/scripts/thumbnail.py" presentation.pptx
 
 # Combine options: custom name, columns
-python scripts/thumbnail.py template.pptx analysis --cols 4
+python3 "$SKILL_DIR/scripts/thumbnail.py" template.pptx analysis --cols 4
 ```
 
 ## Converting Slides to Images

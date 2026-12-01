@@ -187,10 +187,11 @@ Edit `~/.claude/settings.json`:
 {
   "permissions": {
     "allow": [
-      "// Read-only git commands (never Bash(git:*): git can run any code)",
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
+      "// Exact git commands only. Never Bash(git:*), and never a :* wildcard on git:",
+      "// git diff --output and git log --output write files; git diff --no-index reads any file",
+      "Bash(git status)",
+      "Bash(git diff)",
+      "Bash(git log --oneline)",
 
       "// One exact command you trust, never a whole package manager",
       "Bash(npm run test)",
@@ -256,7 +257,8 @@ Add client brand rubrics by editing the `BRAND_RUBRICS` dict at the top of the s
 
 1. Check `settings.json` syntax (valid JSON?)
 2. Look for typos in permission patterns
-3. Try broader pattern temporarily: `"Bash(*)"` (then narrow down)
+3. Run `/permissions` in Claude Code to see which rule matched or is missing. Never add `"Bash(*)"`,
+   even briefly: it approves every command, including ones a web page or document slipped in
 
 ### Credentials Not Loading
 

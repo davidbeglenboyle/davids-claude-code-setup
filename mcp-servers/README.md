@@ -54,8 +54,13 @@ Claude Code discovers MCP servers and makes their tools available.
 ### From npm
 
 ```bash
-npm install -g @anthropic/mcp-server-name
+# Use the exact name the server's own repository or documentation gives, and pin a version
+npm install -g @publisher/mcp-server-name@1.2.3
 ```
+
+Check the publisher first: a scope such as `@anthropic` that the vendor does not publish from can
+be registered by anyone. Anthropic's own packages are under `@anthropic-ai` and
+`@modelcontextprotocol`.
 
 ### From GitHub
 

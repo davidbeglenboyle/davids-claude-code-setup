@@ -193,7 +193,7 @@ These libraries have been globally installed and are available to use:
 
 ```javascript
 const pptxgen = require('pptxgenjs');
-const html2pptx = require('./html2pptx');
+const html2pptx = require(process.env.HOME + '/.claude/skills/pptx/scripts/html2pptx.js');
 
 const pptx = new pptxgen();
 pptx.layout = 'LAYOUT_16x9';  // Must match HTML body dimensions
@@ -261,7 +261,7 @@ slide.addChart(pptx.charts.LINE, data, chartArea);
 
 ```javascript
 const pptxgen = require('pptxgenjs');
-const html2pptx = require('./html2pptx');
+const html2pptx = require(process.env.HOME + '/.claude/skills/pptx/scripts/html2pptx.js');
 
 async function createPresentation() {
     const pptx = new pptxgen();

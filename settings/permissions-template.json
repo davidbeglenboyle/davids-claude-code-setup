@@ -36,14 +36,14 @@
       "// TEXT PROCESSING",
       "// ─────────────────────────────────────────────────────────────────",
       "Bash(wc:*)",
-      "Bash(diff:*)",
+      "// Not diff:*: 'diff /dev/null <any file>' prints that file. Let it prompt.",
 
       "// ─────────────────────────────────────────────────────────────────",
       "// MACOS UTILITIES",
       "// ─────────────────────────────────────────────────────────────────",
       "Bash(pbcopy:*)",
-      "Bash(pbpaste:*)",
-      "Bash(mdfind:*)",
+      "// Not pbpaste (reads your clipboard, often a password) or mdfind (searches",
+      "// your whole disk). Let them prompt.",
 
       "// ─────────────────────────────────────────────────────────────────",
       "// WEB ACCESS",
@@ -65,8 +65,9 @@
       "// FILE WRITES",
       "// Keep this narrow. Write(~/.claude/*) would let injected text rewrite",
       "// your own settings, hooks and skills. Allow a project scratch folder.",
+      "// Edit(...) rules cover every file-writing tool, including Write.",
       "// ─────────────────────────────────────────────────────────────────",
-      "Write(./tmp/*)"
+      "Edit(./tmp/**)"
     ],
     "deny": [
       "// ─────────────────────────────────────────────────────────────────",
