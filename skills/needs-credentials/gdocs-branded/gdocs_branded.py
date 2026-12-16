@@ -8,7 +8,7 @@ headings, bold/italic, bullets, numbered lists, native tables,
 and brand-coloured table headers.
 
 Usage:
-    python3 gdocs_branded.py <markdown_file> --brand editorial [--doc-id-file gdocs_id.json] [--title "Title"]
+    python3 ~/.claude/skills/gdocs-branded/gdocs_branded.py <markdown_file> --brand editorial [--doc-id-file gdocs_id.json] [--title "Title"]
 
 Arguments:
     markdown_file   Path to the Markdown source file

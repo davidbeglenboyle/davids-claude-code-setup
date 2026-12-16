@@ -2,11 +2,13 @@
 Fetch LinkedIn posts AND comments-on-others for a list of people using the Voyager API.
 Authenticates via Chrome browser cookies (no stored credentials).
 
-Usage:
-    python3 fetch_posts.py --config /path/to/partners.json --output /path/to/output/
-    python3 fetch_posts.py --config /path/to/partners.json --output /path/to/output/ --max-posts 20
-    python3 fetch_posts.py --config /path/to/partners.json --output /path/to/output/ --person example-slug
-    python3 fetch_posts.py --config /path/to/partners.json --output /path/to/output/ --no-comments
+Usage (always by full path, with the skill's isolated interpreter, never from the project folder):
+    PY="$HOME/.local/venvs/linkedin-posts/bin/python"
+    "$PY" -I "$HOME/.claude/skills/linkedin-posts/fetch_posts.py" --config "$HOME/.config/linkedin-posts/partners.json" --output "$HOME/linkedin-posts/"
+    ... --max-posts 20 | --person example-slug | --no-comments | --max-profiles 20
+
+-I keeps the working folder off the import path, so a planted linkedin_posts_lib.py, datetime.py
+or requests/ there cannot run in the process that reads Chrome's cookie store.
 
 All reusable primitives (cookies, extraction, silent-reshare detection, GraphQL
 comments fetch, relative-date parsing) live in linkedin_posts_lib.py alongside
@@ -21,7 +23,8 @@ import sys
 import time
 from datetime import datetime, timezone
 
-# linkedin_posts_lib is in the same directory as this script
+# linkedin_posts_lib is in the same directory as this script (the installed skill folder, found by
+# this file's own location, never the working folder; under -I that folder is not added for us).
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from linkedin_posts_lib import (
     get_linkedin_cookies,
@@ -51,6 +54,8 @@ def main():
     parser.add_argument('--delay', type=int, default=5, help='Seconds between requests (default: 5)')
     parser.add_argument('--no-comments', action='store_true',
                         help='Skip the comments-on-others GraphQL fetch')
+    parser.add_argument('--max-profiles', type=int, default=20,
+                        help='Refuse a run of more than this many profiles (default: 20)')
     args = parser.parse_args()
 
     # Load config
@@ -63,6 +68,11 @@ def main():
         if not partners:
             print(f"No partner found with public_id: {args.person}")
             sys.exit(1)
+
+    if len(partners) > args.max_profiles:
+        print(f"Refusing: {len(partners)} profiles is more than --max-profiles {args.max_profiles}. "
+              f"Split the list or raise the limit on purpose.")
+        sys.exit(1)
 
     print(f"Fetching posts for {len(partners)} partner(s), max {args.max_posts} each")
 

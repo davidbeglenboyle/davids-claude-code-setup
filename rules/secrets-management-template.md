@@ -34,6 +34,12 @@ secret list
 
 ### Usage in Python
 
+> **Running these Python examples:** save the code as a file outside the project folder and run
+> it by full path in isolated mode (`<python> -I /full/path/to/script.py`, where `<python>` is the
+> interpreter or virtual environment that has your code's dependencies installed), never as `python3 -c`,
+> `python3 -` or a scratch file inside the project. Otherwise a file in the project named like a
+> module the code imports (`subprocess.py`) runs instead of the real one, as you.
+
 ```python
 import subprocess
 def get_secret(name):

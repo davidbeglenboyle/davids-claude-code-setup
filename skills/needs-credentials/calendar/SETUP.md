@@ -94,16 +94,31 @@ if __name__ == '__main__':
     authenticate()
 ```
 
-Save as `~/.config/google-calendar/auth.py` and run:
+Save as `~/.config/google-calendar/auth.py`. Then give the skill its own Python environment,
+outside any project folder and outside anything you sync, and run the script with it by full path:
 
 ```bash
-pip install google-auth google-auth-oauthlib google-api-python-client
-python3 ~/.config/google-calendar/auth.py
+# Run from your home folder: creating an environment from inside a project folder lets files
+# planted there run during the install.
+cd ~
+/usr/bin/python3 -I -m venv ~/.local/venvs/google-calendar
+~/.local/venvs/google-calendar/bin/python -I -m pip install google-auth google-auth-oauthlib google-api-python-client
+~/.local/venvs/google-calendar/bin/python -I ~/.config/google-calendar/auth.py
 ```
+
+`-I` (isolated mode) keeps the current folder off Python's import path, so a file named like one
+of the modules above in whatever folder you are in cannot run in place of the real one while your
+token is loaded. Every calendar command in SKILL.md uses this same interpreter and flag.
 
 This opens a browser. Sign in and grant calendar access. The token is saved automatically.
 
 ### 6. Verify Setup
+
+Run it with the isolated interpreter, on standard input:
+
+```bash
+~/.local/venvs/google-calendar/bin/python -I - <<'CALENDAR_PY'
+```
 
 ```python
 from google.oauth2.credentials import Credentials
@@ -119,6 +134,10 @@ service = build('calendar', 'v3', credentials=creds)
 calendars = service.calendarList().list().execute()
 for cal in calendars['items']:
     print(f"- {cal['summary']}")
+```
+
+```bash
+CALENDAR_PY
 ```
 
 ## Multi-Machine Setup
@@ -139,7 +158,7 @@ ln -s ~/Dropbox/.secrets/google-calendar ~/.config/google-calendar
 The token auto-refreshes when expired. If you get authentication errors:
 
 1. Delete `~/.config/google-calendar/token.json`
-2. Re-run `auth.py`
+2. Re-run `auth.py` (`~/.local/venvs/google-calendar/bin/python -I ~/.config/google-calendar/auth.py`)
 3. Re-authenticate in browser
 
 ## AI Agent Instructions
@@ -148,7 +167,8 @@ If setting this up via Claude Code:
 
 1. Check if `~/.config/google-calendar/` exists
 2. Look for `credentials.json` — if missing, tell user to follow steps 1-4 above
-3. Look for `token.json` — if missing, run auth script (requires browser)
-4. Test with a simple calendar list query
+3. Check `~/.local/venvs/google-calendar/bin/python` exists; if not, create it as in step 5, from the home folder
+4. Look for `token.json`; if missing, run the auth script by full path with that isolated interpreter (requires browser)
+5. Test with the step 6 query, run as `~/.local/venvs/google-calendar/bin/python -I -`, never with a bare `python3` from the project folder
 
 The browser-based OAuth flow must be done interactively — an AI agent cannot complete this step automatically.

@@ -53,6 +53,12 @@ When generating Word documents programmatically, **load the template** rather th
 
 ### Basic Template Usage
 
+> **Running these Python examples:** save the code as a file outside the project folder and run
+> it by full path in isolated mode (`<python> -I /full/path/to/script.py`, where `<python>` is the
+> interpreter or virtual environment that has python-docx installed), never as `python3 -c`,
+> `python3 -` or a scratch file inside the project. Otherwise a file in the project named like a
+> module the code imports (`docx.py`, `pathlib.py`) runs instead of the real one, as you.
+
 ```python
 from docx import Document
 from pathlib import Path

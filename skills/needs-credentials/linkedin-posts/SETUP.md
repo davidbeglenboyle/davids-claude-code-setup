@@ -34,17 +34,19 @@ Or, if you're pulling this repo from git, symlink instead:
 ln -s "$(pwd)/skills/needs-credentials/linkedin-posts" ~/.claude/skills/linkedin-posts
 ```
 
-### 2. Install Python dependencies
+### 2. Install Python dependencies into the skill's own environment
 
 ```bash
-pip3 install --user linkedin-api browser_cookie3
+# Run from your home folder: creating an environment from inside a project folder lets files
+# planted there run during the install.
+cd ~
+/usr/bin/python3 -I -m venv ~/.local/venvs/linkedin-posts
+~/.local/venvs/linkedin-posts/bin/python -I -m pip install linkedin-api browser_cookie3
 ```
 
-On macOS with Homebrew Python, you may need `--break-system-packages`:
-
-```bash
-pip3 install --break-system-packages --user linkedin-api browser_cookie3
-```
+Every command in SKILL.md runs scripts with this interpreter in isolated mode (`-I`), by full
+path. Isolated mode ignores packages installed with `pip install --user`, which is why the
+packages go into this environment instead.
 
 Both packages:
 
@@ -55,23 +57,25 @@ Both packages:
 
 Open Chrome and make sure you're logged into linkedin.com. You can close the tab afterwards — cookies persist. You do NOT need to leave Chrome running while the script executes.
 
-### 4. (macOS only) Grant Python access to Chrome's cookie store
+### 4. (macOS only) Allow access to Chrome's cookie key
 
-On macOS, Chrome stores cookies in an encrypted SQLite database, and decryption requires access to your Keychain. The first time you run `fetch_posts.py`, macOS will prompt:
+On macOS, Chrome stores cookies in an encrypted SQLite database, and decryption requires the "Chrome Safe Storage" key in your Keychain. The first time you run `fetch_posts.py`, macOS will prompt with something like:
 
-> "Python wants to use your confidential information stored in 'Chrome' in your keychain."
+> "<program> wants to use your confidential information stored in 'Chrome Safe Storage' in your keychain."
 
-Click **Allow** (once), not **Always Allow**. "Always Allow" gives that Python binary a standing right to read the key that decrypts every cookie in your Chrome profile, for any script you ever run with it, not just this skill. Allowing once means a prompt on each run, which is the safer trade. If you want no prompts, run the skill from a dedicated Python virtual environment and grant "Always Allow" only to that interpreter, never to the system or Homebrew Python. If you click **Deny**, future runs will fail silently and you'll need to reset the Keychain entry for Chrome Safe Storage.
+The program named depends on how the cookie library reads the key (it may be Python or the system `security` tool).
+
+Click **Allow** (once), not **Always Allow**. "Always Allow" gives the program named in the prompt a standing right to read the key that decrypts every cookie in your Chrome profile, for anything that ever runs it, not just this skill. A virtual environment does not narrow that grant. Allowing once means a prompt on each run, which is the safer trade. If you click **Deny**, that run fails; run it again and choose **Allow**. Never delete the "Chrome Safe Storage" entry from Keychain Access to clear a refusal: Chrome would make a new key and could no longer read the cookies and passwords it has already saved.
 
 ## Test
 
 Run the skill against a single public person to verify it works:
 
 ```bash
-cd ~/.claude/skills/linkedin-posts
-python3 fetch_posts.py \
-    --config partners.example.json \
-    --output /tmp/linkedin-test \
+TEST_OUT="$(mktemp -d)"   # a new private folder, not a fixed shared /tmp path
+~/.local/venvs/linkedin-posts/bin/python -I ~/.claude/skills/linkedin-posts/fetch_posts.py \
+    --config ~/.claude/skills/linkedin-posts/partners.example.json \
+    --output "$TEST_OUT" \
     --max-posts 5
 ```
 
@@ -85,7 +89,7 @@ Authenticated!
 [1/1] Example Person (example-slug)...
   Got 5 posts, 3 comments-on-others
 
-Done! 5 posts + 3 comments from 1 partners saved to /tmp/linkedin-test/2026-04-11.json
+Done! 5 posts + 3 comments from 1 partners saved to /var/folders/.../2026-04-11.json
 
 Summary:
   Example Person: 4 original, 1 reshares, 3 comments, 127 likes
@@ -101,7 +105,7 @@ You're not signed into LinkedIn in Chrome. Open Chrome, go to linkedin.com, sign
 
 ### macOS Keychain prompt keeps appearing
 
-Click "Allow" each time (see step 4 for why not "Always Allow"). If you accidentally denied, open **Keychain Access** → search for "Chrome Safe Storage" → delete the entry → run the script again → re-approve.
+Click "Allow" each time (see step 4 for why not "Always Allow"). If you denied by mistake, just run the script again and choose "Allow". Do not delete the "Chrome Safe Storage" entry in Keychain Access: Chrome would generate a new key and lose access to the cookies and passwords it has already saved.
 
 ### HTTP 400 on comments fetch
 

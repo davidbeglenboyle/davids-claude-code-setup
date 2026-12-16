@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Rearrange slides in a PowerPoint presentation.
-Usage: python rearrange.py input.pptx output.pptx 0,3,3,5,7
+Usage: python3 ~/.claude/skills/pptx/scripts/rearrange.py input.pptx output.pptx 0,3,3,5,7
 (Creates output with slides 0, 3, 3 (duplicate), 5, 7 from input)
 """
 import sys
@@ -59,7 +59,7 @@ def rearrange_slides(input_path, output_path, indices):
 
 if __name__ == "__main__":
     if len(sys.argv) < 4:
-        print("Usage: python rearrange.py input.pptx output.pptx 0,3,5,7")
+        print("Usage: python3 ~/.claude/skills/pptx/scripts/rearrange.py input.pptx output.pptx 0,3,5,7")
         sys.exit(1)
 
     input_path = sys.argv[1]

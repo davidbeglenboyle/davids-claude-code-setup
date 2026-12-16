@@ -5,7 +5,7 @@ Session Catchup Script for planning-with-files
 Analyzes the previous session to find unsynced context after the last
 planning file update. Designed to run on SessionStart.
 
-Usage: python3 session-catchup.py [project-path]
+Usage: python3 ~/.claude/skills/plan-with-files/scripts/session-catchup.py [project-path]
 """
 
 import json

@@ -4,6 +4,11 @@ Single source of truth for cookie handling, Voyager API extraction,
 the GraphQL comments-on-others fetch, and LinkedIn's relative-date parsing.
 
 IMPORT PATTERN
+    Run your pipeline by full path with the skill's isolated interpreter, never from a project
+    folder: ~/.local/venvs/linkedin-posts/bin/python -I /full/path/to/your_pipeline.py
+    (-I keeps the working folder off the import path; without it a planted datetime.py or
+    requests/ there would run in the process that reads Chrome's cookie store). Then:
+
     import os, sys
     sys.path.insert(0, os.path.expanduser('~/.claude/skills/linkedin-posts'))
     from linkedin_posts_lib import (
@@ -32,9 +37,13 @@ WHEN LINKEDIN ROTATES GRAPHQL QUERY IDS
 
         # a SEPARATE debug Chrome with a fresh throwaway profile, never your
         # everyday one; quit it when done (see SKILL.md)
-        PASSE_CDP=http://localhost:9223 passe run comments-probe.passe
+        (copy comments-probe.passe into a new private folder from mktemp -d and fill in its two
+        placeholders first; see SKILL.md)
+        PASSE_CDP=http://localhost:9223 passe run "$CAP/comments-probe.passe"
 
-    Then extract the new hashes from /tmp/comments-capture.jsonl and update
+    Then extract the new hashes with
+        /usr/bin/python3 -I ~/.claude/skills/linkedin-posts/extract_query_ids.py "$CAP/comments-capture.jsonl"
+    delete that folder, and update
     PROFILES_QUERY_ID and COMMENTS_QUERY_ID below. See SKILL.md for manual
     re-capture via Chrome DevTools Network panel if you don't have passe.
 """
@@ -68,7 +77,8 @@ def get_linkedin_cookies():
         import browser_cookie3
     except ImportError:
         print("ERROR: browser_cookie3 not installed.", file=sys.stderr)
-        print("Run: pip3 install --user browser_cookie3", file=sys.stderr)
+        print("Install it into the skill's environment (SETUP.md step 2):", file=sys.stderr)
+        print("  ~/.local/venvs/linkedin-posts/bin/python -I -m pip install browser_cookie3", file=sys.stderr)
         sys.exit(1)
 
     cj = browser_cookie3.chrome(domain_name=".linkedin.com")
@@ -88,7 +98,8 @@ def create_api(cookies):
         from linkedin_api import Linkedin
     except ImportError:
         print("ERROR: linkedin-api not installed.", file=sys.stderr)
-        print("Run: pip3 install --user linkedin-api", file=sys.stderr)
+        print("Install it into the skill's environment (SETUP.md step 2):", file=sys.stderr)
+        print("  ~/.local/venvs/linkedin-posts/bin/python -I -m pip install linkedin-api", file=sys.stderr)
         sys.exit(1)
 
     from requests.cookies import RequestsCookieJar

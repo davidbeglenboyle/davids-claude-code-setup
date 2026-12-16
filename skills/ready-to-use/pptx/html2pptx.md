@@ -90,10 +90,11 @@ Every HTML slide must include proper body dimensions:
 **Rasterizing Icons with Sharp:**
 
 ```javascript
-const React = require('react');
-const ReactDOMServer = require('react-dom/server');
-const sharp = require('sharp');
-const { FaHome } = require('react-icons/fa');
+// skillRequire as set up under Dependencies: never a bare require from the project folder
+const React = skillRequire('react');
+const ReactDOMServer = skillRequire('react-dom/server');
+const sharp = skillRequire('sharp');
+const { FaHome } = skillRequire('react-icons/fa');
 
 async function rasterizeIconPng(IconComponent, color, size = "256", filename) {
   const svgString = ReactDOMServer.renderToStaticMarkup(
@@ -116,7 +117,7 @@ const iconPath = await rasterizeIconPng(FaHome, "4472c4", "256", "home-icon.png"
 **Rasterizing Gradients with Sharp:**
 
 ```javascript
-const sharp = require('sharp');
+const sharp = skillRequire('sharp');  // see Dependencies
 
 async function createGradientBackground(filename) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="562.5">
@@ -184,28 +185,65 @@ h1 { color: #2d3748; font-size: 32pt; }
 
 ### Dependencies
 
-These libraries have been globally installed and are available to use:
+Install these into the skill's own folder (see SKILL.md, Dependencies), never into the project:
 - `pptxgenjs`
 - `playwright`
 - `sharp`
 
+**Load every package through the skill folder, never with a bare `require('pptxgenjs')`.** Node
+resolves a bare `require` from the `node_modules` beside and above the build script first, so a
+build script sitting in (or under) a project folder would pick up a `node_modules/pptxgenjs`
+planted there instead of the real one. `createRequire` anchored on the installed
+`html2pptx.js` resolves from `~/.claude/skills/pptx/node_modules` instead, and the check below
+refuses anything that resolves outside the skill folder (Node's global fallbacks, `NODE_PATH`, a
+symlink pointing elsewhere):
+
+```javascript
+const path = require('path');
+const fs = require('fs');
+const { createRequire } = require('module');
+const SKILL_DIR = fs.realpathSync(path.join(require('os').homedir(), '.claude/skills/pptx'));
+const fromSkill = createRequire(path.join(SKILL_DIR, 'scripts/html2pptx.js'));
+function skillRequire(name) {
+  const file = fs.realpathSync(fromSkill.resolve(name));
+  if (!file.startsWith(SKILL_DIR + path.sep)) {
+    throw new Error(`${name} resolved outside the pptx skill folder (${file}); install it there`);
+  }
+  return fromSkill(file);
+}
+```
+
+If `skillRequire` cannot find a package, or refuses one, stop and install it into the skill
+folder; never fall back to a bare `require` or to the project's `node_modules`.
+
+* **Write the build script yourself, fresh, in a private scratch folder** (for example one made
+  with `mktemp -d`), name it `build.cjs`, and run it by full path: `node "$BUILD_DIR/build.cjs"`.
+  Never run a `build.js` that came with the project, and do not run it with `NODE_OPTIONS` or
+  `NODE_PATH` set. Pass the slide HTML and the output file as absolute paths.
+* `html2pptx.js` loads `playwright` and `sharp` itself, from its own folder upwards, so they must
+  be installed in the skill folder too; the check above covers only what your build script loads.
+
 ### Basic Usage
 
 ```javascript
-const pptxgen = require('pptxgenjs');
-const html2pptx = require(process.env.HOME + '/.claude/skills/pptx/scripts/html2pptx.js');
+// build.cjs; the skillRequire set-up from Dependencies above goes first
+const pptxgen = skillRequire('pptxgenjs');
+const html2pptx = skillRequire(path.join(SKILL_DIR, 'scripts/html2pptx.js'));
 
-const pptx = new pptxgen();
-pptx.layout = 'LAYOUT_16x9';  // Must match HTML body dimensions
+async function main() {
+    const pptx = new pptxgen();
+    pptx.layout = 'LAYOUT_16x9';  // Must match HTML body dimensions
 
-const { slide, placeholders } = await html2pptx('slide1.html', pptx);
+    const { slide, placeholders } = await html2pptx('/abs/path/to/slide1.html', pptx);
 
-// Add chart to placeholder area
-if (placeholders.length > 0) {
-    slide.addChart(pptx.charts.LINE, chartData, placeholders[0]);
+    // Add chart to placeholder area
+    if (placeholders.length > 0) {
+        slide.addChart(pptx.charts.LINE, chartData, placeholders[0]);
+    }
+
+    await pptx.writeFile({ fileName: '/abs/path/to/output.pptx' });
 }
-
-await pptx.writeFile('output.pptx');
+main().catch(err => { console.error(err); process.exit(1); });
 ```
 
 ### API Reference
@@ -260,8 +298,9 @@ slide.addChart(pptx.charts.LINE, data, chartArea);
 ### Complete Example
 
 ```javascript
-const pptxgen = require('pptxgenjs');
-const html2pptx = require(process.env.HOME + '/.claude/skills/pptx/scripts/html2pptx.js');
+// (the skillRequire set-up from Dependencies goes first)
+const pptxgen = skillRequire('pptxgenjs');
+const html2pptx = skillRequire(path.join(SKILL_DIR, 'scripts/html2pptx.js'));
 
 async function createPresentation() {
     const pptx = new pptxgen();
