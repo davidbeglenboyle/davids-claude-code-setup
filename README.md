@@ -143,6 +143,8 @@ See `STORAGE-OPTIONS.md` for multi-machine sync strategies.
 
 **[Use `trash` instead of `rm`](settings/SAFETY-TRASH-OVER-RM.md)** — By default, `Bash(rm:*)` in your allow list lets Claude Code permanently delete files without asking. Replace with `Bash(trash:*)` and deny `rm` entirely. Files go to macOS Trash (recoverable) instead of being destroyed.
 
+**Never let the project folder supply code.** Skills that touch a credential (calendar, scrobble, linkedin-posts, sendemail) run their scripts by full path with an isolated interpreter (`python -I`), never as inline `python3 -c` from whatever folder you are in; the pptx build loads its Node packages from the skill folder, never the project's `node_modules`. Otherwise a file named like a module (`json.py`, `node_modules/pptxgenjs`) in a cloned repo or shared folder runs as you, next to your tokens. `tests/check_untrusted_search_path.py` checks the skills for this.
+
 ## About
 
 Created by David Boyle, Director of [Audience Strategies](https://audiencestrategies.com).

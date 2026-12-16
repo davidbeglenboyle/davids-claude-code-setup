@@ -167,8 +167,8 @@ If setting this up via Claude Code:
 
 1. Check if `~/.config/google-calendar/` exists
 2. Look for `credentials.json` — if missing, tell user to follow steps 1-4 above
-3. Look for `token.json`; if missing, run the auth script by full path with the isolated interpreter (requires browser)
-4. Check `~/.local/venvs/google-calendar/bin/python` exists; if not, create it as in step 5, from the home folder
+3. Check `~/.local/venvs/google-calendar/bin/python` exists; if not, create it as in step 5, from the home folder
+4. Look for `token.json`; if missing, run the auth script by full path with that isolated interpreter (requires browser)
 5. Test with the step 6 query, run as `~/.local/venvs/google-calendar/bin/python -I -`, never with a bare `python3` from the project folder
 
 The browser-based OAuth flow must be done interactively — an AI agent cannot complete this step automatically.

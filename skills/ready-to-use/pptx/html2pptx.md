@@ -214,27 +214,36 @@ function skillRequire(name) {
 ```
 
 If `skillRequire` cannot find a package, or refuses one, stop and install it into the skill
-folder; never fall back to a bare `require` or to the project's `node_modules`. Run build scripts
-with plain `node build.js` (no `NODE_OPTIONS` or `NODE_PATH` set by the project).
+folder; never fall back to a bare `require` or to the project's `node_modules`.
+
+* **Write the build script yourself, fresh, in a private scratch folder** (for example one made
+  with `mktemp -d`), name it `build.cjs`, and run it by full path: `node "$BUILD_DIR/build.cjs"`.
+  Never run a `build.js` that came with the project, and do not run it with `NODE_OPTIONS` or
+  `NODE_PATH` set. Pass the slide HTML and the output file as absolute paths.
+* `html2pptx.js` loads `playwright` and `sharp` itself, from its own folder upwards, so they must
+  be installed in the skill folder too; the check above covers only what your build script loads.
 
 ### Basic Usage
 
 ```javascript
-// (the skillRequire set-up from Dependencies above goes first)
+// build.cjs; the skillRequire set-up from Dependencies above goes first
 const pptxgen = skillRequire('pptxgenjs');
 const html2pptx = skillRequire(path.join(SKILL_DIR, 'scripts/html2pptx.js'));
 
-const pptx = new pptxgen();
-pptx.layout = 'LAYOUT_16x9';  // Must match HTML body dimensions
+async function main() {
+    const pptx = new pptxgen();
+    pptx.layout = 'LAYOUT_16x9';  // Must match HTML body dimensions
 
-const { slide, placeholders } = await html2pptx('slide1.html', pptx);
+    const { slide, placeholders } = await html2pptx('/abs/path/to/slide1.html', pptx);
 
-// Add chart to placeholder area
-if (placeholders.length > 0) {
-    slide.addChart(pptx.charts.LINE, chartData, placeholders[0]);
+    // Add chart to placeholder area
+    if (placeholders.length > 0) {
+        slide.addChart(pptx.charts.LINE, chartData, placeholders[0]);
+    }
+
+    await pptx.writeFile({ fileName: '/abs/path/to/output.pptx' });
 }
-
-await pptx.writeFile('output.pptx');
+main().catch(err => { console.error(err); process.exit(1); });
 ```
 
 ### API Reference

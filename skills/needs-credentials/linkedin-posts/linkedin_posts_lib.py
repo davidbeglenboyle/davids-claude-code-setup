@@ -37,11 +37,13 @@ WHEN LINKEDIN ROTATES GRAPHQL QUERY IDS
 
         # a SEPARATE debug Chrome with a fresh throwaway profile, never your
         # everyday one; quit it when done (see SKILL.md)
-        PASSE_CDP=http://localhost:9223 passe run ~/.claude/skills/linkedin-posts/comments-probe.passe
+        (copy comments-probe.passe into a new private folder from mktemp -d and fill in its two
+        placeholders first; see SKILL.md)
+        PASSE_CDP=http://localhost:9223 passe run "$CAP/comments-probe.passe"
 
     Then extract the new hashes with
-        /usr/bin/python3 -I ~/.claude/skills/linkedin-posts/extract_query_ids.py /tmp/comments-capture.jsonl
-    and update
+        /usr/bin/python3 -I ~/.claude/skills/linkedin-posts/extract_query_ids.py "$CAP/comments-capture.jsonl"
+    delete that folder, and update
     PROFILES_QUERY_ID and COMMENTS_QUERY_ID below. See SKILL.md for manual
     re-capture via Chrome DevTools Network panel if you don't have passe.
 """

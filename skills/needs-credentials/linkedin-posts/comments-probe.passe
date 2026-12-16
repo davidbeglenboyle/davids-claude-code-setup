@@ -12,17 +12,20 @@
 #        your everyday profile. While the port is open any program on the Mac can
 #        drive that signed-in browser, so quit it when the capture is done.
 #
-#     2. Replace the target profile URL below with any person's /recent-activity/comments/
-#        page — the probe just needs LinkedIn to issue a real comments-on-others
-#        GraphQL call so we can capture the queryId.
+#     2. Make a new private folder and copy this probe into it (never use a copy found in a
+#        project folder):
+#          CAP="$(mktemp -d)"; cp ~/.claude/skills/linkedin-posts/comments-probe.passe "$CAP/"
+#        In that copy, replace REPLACE_WITH_PRIVATE_FOLDER with the folder's path (echo "$CAP")
+#        and REPLACE_WITH_ANY_PROFILE_SLUG with any person's profile slug: the probe just needs
+#        LinkedIn to issue a real comments-on-others GraphQL call so we can capture the queryId.
 #
-#     3. Run the installed probe by full path (never a copy in a project folder):
-#          PASSE_CDP=http://localhost:9223 passe run ~/.claude/skills/linkedin-posts/comments-probe.passe
+#     3. Run that copy by full path:
+#          PASSE_CDP=http://localhost:9223 passe run "$CAP/comments-probe.passe"
 #
 #     4. Extract the new queryIds with the installed helper, isolated interpreter, by full path
 #        (never an inline python3 -c, which would import from the current folder):
-#          /usr/bin/python3 -I ~/.claude/skills/linkedin-posts/extract_query_ids.py /tmp/comments-capture.jsonl
-#        Then delete the capture: it holds signed-in LinkedIn traffic.
+#          /usr/bin/python3 -I ~/.claude/skills/linkedin-posts/extract_query_ids.py "$CAP/comments-capture.jsonl"
+#        Then delete the folder: the capture holds signed-in LinkedIn traffic and response bodies.
 #
 #     5. Paste the new hashes into linkedin_posts_lib.py constants
 #        PROFILES_QUERY_ID and COMMENTS_QUERY_ID at the top of the file.
@@ -35,7 +38,7 @@
 goto https://www.linkedin.com/feed/
 wait 2
 eval (()=>{const s=document.querySelector('header'); return 'logged_in='+(s?'yes':'no')})()
-capture --bodies /tmp/comments-capture.jsonl
+capture --bodies REPLACE_WITH_PRIVATE_FOLDER/comments-capture.jsonl
 goto https://www.linkedin.com/in/REPLACE_WITH_ANY_PROFILE_SLUG/recent-activity/comments/
 wait-idle 20
 wait 3

@@ -63,7 +63,7 @@ On macOS, Chrome stores cookies in an encrypted SQLite database, and decryption 
 
 > "Python wants to use your confidential information stored in 'Chrome' in your keychain."
 
-Click **Allow** (once), not **Always Allow**. "Always Allow" gives that Python program a standing right to read the key that decrypts every cookie in your Chrome profile, for any script you ever run with it, not just this skill. A virtual environment does not narrow that: its `python` is the same signed Python program as the one it was made from, so macOS treats a grant to one as a grant to both. Allowing once means a prompt on each run, which is the safer trade. If you click **Deny**, future runs will fail silently and you'll need to reset the Keychain entry for Chrome Safe Storage.
+Click **Allow** (once), not **Always Allow**. "Always Allow" gives the program named in the prompt a standing right to read the key that decrypts every cookie in your Chrome profile, for anything that ever runs it, not just this skill. A virtual environment does not narrow that grant. Allowing once means a prompt on each run, which is the safer trade. If you click **Deny**, that run fails; run it again and choose **Allow**. Never delete the "Chrome Safe Storage" entry from Keychain Access to clear a refusal: Chrome would make a new key and could no longer read the cookies and passwords it has already saved.
 
 ## Test
 
@@ -103,7 +103,7 @@ You're not signed into LinkedIn in Chrome. Open Chrome, go to linkedin.com, sign
 
 ### macOS Keychain prompt keeps appearing
 
-Click "Allow" each time (see step 4 for why not "Always Allow"). If you accidentally denied, open **Keychain Access** → search for "Chrome Safe Storage" → delete the entry → run the script again → re-approve.
+Click "Allow" each time (see step 4 for why not "Always Allow"). If you denied by mistake, just run the script again and choose "Allow". Do not delete the "Chrome Safe Storage" entry in Keychain Access: Chrome would generate a new key and lose access to the cookies and passwords it has already saved.
 
 ### HTTP 400 on comments fetch
 

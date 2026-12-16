@@ -52,7 +52,13 @@ for path in TEXT_FILES:
             check(False, f'{rel}:{n} bare require of an html2pptx package: {line.strip()[:90]}')
         if 'generate_schematic.py' in line:
             check(False, f'{rel}:{n} relative schematic helper')
-check(not [f for f in failures if ':' in f], f'text check over {len(TEXT_FILES)} skill files')
+PY_FILES = list(SKILLS.rglob('*.py'))
+for path in PY_FILES:
+    rel = path.relative_to(ROOT)
+    for n, line in enumerate(path.read_text(errors='replace').splitlines(), 1):
+        if RELATIVE_SCRIPT.search(line):
+            check(False, f'{rel}:{n} usage line runs a script by a relative path: {line.strip()[:90]}')
+check(not [f for f in failures if ':' in f], f'text check over {len(TEXT_FILES)} skill docs and {len(PY_FILES)} scripts')
 
 
 # ---------------------------------------------------------------- 2. planted modules
@@ -97,15 +103,35 @@ try:
     r = run([PY, '-I', str(scrobble), 'scrobble', '--dry-run'], proj, stdin='{"album": "x", "tracks": [["a", "b", "3"]]}')
     check(r.returncode != 0 and 'track 1' in (r.stderr + r.stdout), 'scrobble.py rejects a malformed track')
 
+    # scrobble.py write_secret: a loose older file is replaced by a 0600 one
+    home = scratch / 'home'
+    sec = home / '.config' / 'secrets' / 'lastfm'
+    sec.mkdir(parents=True)
+    (sec / 'session-key').write_text('old\n')
+    os.chmod(sec / 'session-key', 0o644)
+    code = ('import importlib.util as u; s = u.spec_from_file_location("s", %r); m = u.module_from_spec(s); '
+            's.loader.exec_module(m); m.write_secret("session-key", "new")' % str(scrobble))
+    r = subprocess.run([PY, '-I', '-c', code], cwd=proj, capture_output=True, text=True, timeout=60,
+                       env={'HOME': str(home), 'PATH': '/usr/bin:/bin'})
+    mode = oct((sec / 'session-key').stat().st_mode & 0o777)
+    check(r.returncode == 0 and mode == '0o600' and (sec / 'session-key').read_text() == 'new\n'
+          and [x.name for x in sec.iterdir()] == ['session-key'] and not marker.exists(),
+          f'scrobble.py write_secret replaces a 0644 file with a 0600 one, no temp left (mode {mode})')
+
     # extract_query_ids.py
     cap = scratch / 'capture.jsonl'
-    cap.write_text('{"url": "https://www.linkedin.com/voyager/api/graphql?variables=x&queryId=voyagerFeedDashProfileUpdates.abc123"}\n'
-                   '{"url": "https://www.linkedin.com/voyager/api/graphql?queryId=voyagerIdentityDashProfiles.def456&variables=(memberIdentity:x)"}\n'
+    c_id = 'voyagerFeedDashProfileUpdates.' + 'a' * 32
+    p_id = 'voyagerIdentityDashProfiles.' + 'b' * 32
+    cap.write_text('{"url": null}\n'
+                   '{"url": "https://evil.example/voyager/api/graphql?queryId=voyagerFeedDashProfileUpdates.' + 'c' * 32 + '"}\n'
+                   '{"url": "https://www.linkedin.com/voyager/api/graphql?variables=voyagerFeedDashProfileUpdates&queryId=other.1"}\n'
+                   '{"url": "https://www.linkedin.com/voyager/api/graphql?variables=x&queryId=' + c_id + '"}\n'
+                   '{"url": "https://www.linkedin.com/voyager/api/graphql?queryId=' + p_id + '&variables=(memberIdentity:x)"}\n'
                    'not json\n')
     r = run([PY, '-I', str(SKILLS / 'needs-credentials/linkedin-posts/extract_query_ids.py'), str(cap)], proj)
-    check(r.returncode == 0 and "'voyagerFeedDashProfileUpdates.abc123'" in r.stdout
-          and "'voyagerIdentityDashProfiles.def456'" in r.stdout and not marker.exists(),
-          'extract_query_ids.py -I finds both ids, ignores planted json')
+    check(r.returncode == 0 and repr(c_id) in r.stdout and repr(p_id) in r.stdout and 'c' * 32 not in r.stdout
+          and not marker.exists(),
+          'extract_query_ids.py -I finds both ids, skips null, foreign-host and look-alike URLs, ignores planted json')
     marker.unlink(missing_ok=True)
 
     # lookup.py and fetch_posts.py load the real library from the skill folder (stops at --help)

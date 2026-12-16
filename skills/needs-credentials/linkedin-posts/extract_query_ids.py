@@ -10,7 +10,24 @@ cookies, headers or response bodies.
 """
 
 import json
+import re
 import sys
+from urllib.parse import parse_qs, urlsplit
+
+WANTED = {
+    'COMMENTS_QUERY_ID': re.compile(r'^voyagerFeedDashProfileUpdates\.[0-9a-f]{32}$'),
+    'PROFILES_QUERY_ID': re.compile(r'^voyagerIdentityDashProfiles\.[0-9a-f]{32}$'),
+}
+
+
+def query_id(url):
+    """The queryId of a LinkedIn GraphQL request, or None."""
+    parts = urlsplit(url)
+    if parts.hostname not in ('www.linkedin.com', 'linkedin.com') or '/voyager/api/graphql' not in parts.path:
+        return None, ''
+    q = parse_qs(parts.query)
+    ids = q.get('queryId', [])
+    return (ids[0] if len(ids) == 1 else None), ''.join(q.get('variables', []))
 
 
 def main(argv=None):
@@ -29,13 +46,15 @@ def main(argv=None):
                 r = json.loads(line)
             except ValueError:
                 continue
-            u = r.get('url', '') if isinstance(r, dict) else ''
-            if 'queryId=' not in u:
+            u = r.get('url') if isinstance(r, dict) else None
+            if not isinstance(u, str):
                 continue
-            qid = u.split('queryId=', 1)[1].split('&', 1)[0]
-            if 'voyagerFeedDashProfileUpdates' in u:
+            qid, variables = query_id(u)
+            if not qid:
+                continue
+            if WANTED['COMMENTS_QUERY_ID'].match(qid):
                 found['COMMENTS_QUERY_ID'] = qid
-            if 'voyagerIdentityDashProfiles.' in u and 'memberIdentity' in u:
+            if WANTED['PROFILES_QUERY_ID'].match(qid) and 'memberIdentity' in variables:
                 found['PROFILES_QUERY_ID'] = qid
     for name in ('PROFILES_QUERY_ID', 'COMMENTS_QUERY_ID'):
         print(f'{name} = {found[name]!r}' if name in found else f'{name}: not found in capture')

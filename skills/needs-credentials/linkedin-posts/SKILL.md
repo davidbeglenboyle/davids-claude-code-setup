@@ -175,15 +175,24 @@ The response contains a denormalised `included` array; the library filters for `
 LinkedIn periodically rotates the hash-suffixed `queryId` values on their GraphQL endpoint. When this happens, the comments fetch starts returning HTTP 400. To re-capture:
 
 1. Launch a SEPARATE Chrome with remote debugging and a fresh, throwaway profile (`--user-data-dir` pointing at a new empty folder), never your everyday profile, and sign in to LinkedIn there. While the debugging port is open, any program on your Mac can drive that signed-in browser, so quit it as soon as the capture is done. (The `comments-probe.passe` script assumes [passe](https://github.com/spm1001/passe) on port 9223.)
-2. Run the installed probe by full path: `PASSE_CDP=http://localhost:9223 passe run ~/.claude/skills/linkedin-posts/comments-probe.passe`
-3. Extract the new query IDs from the capture with the installed helper (standard library only,
-   isolated interpreter, prints only the two ids):
+2. Copy the installed probe into a new private folder and fill in its two placeholders there
+   (the capture holds signed-in traffic and response bodies, so it must not go to a shared
+   `/tmp` path):
 
 ```bash
-/usr/bin/python3 -I ~/.claude/skills/linkedin-posts/extract_query_ids.py /tmp/comments-capture.jsonl
+CAP="$(mktemp -d)"
+cp ~/.claude/skills/linkedin-posts/comments-probe.passe "$CAP/"
+# In "$CAP/comments-probe.passe" replace REPLACE_WITH_PRIVATE_FOLDER with the value of $CAP,
+# and REPLACE_WITH_ANY_PROFILE_SLUG with any person's profile slug.
+PASSE_CDP=http://localhost:9223 passe run "$CAP/comments-probe.passe"
 ```
 
-   The capture holds signed-in LinkedIn traffic: delete it once the ids are copied.
+3. Extract the new query IDs with the installed helper (standard library only, isolated
+   interpreter, prints only the two ids), then delete the folder:
+
+```bash
+/usr/bin/python3 -I ~/.claude/skills/linkedin-posts/extract_query_ids.py "$CAP/comments-capture.jsonl"
+```
 
 4. Update `PROFILES_QUERY_ID` and `COMMENTS_QUERY_ID` constants at the top of `linkedin_posts_lib.py`.
 

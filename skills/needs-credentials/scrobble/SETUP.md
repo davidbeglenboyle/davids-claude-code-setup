@@ -38,8 +38,18 @@ accounts on the Mac, even for a moment:
 ```bash
 (umask 077 && mkdir -p ~/.config/secrets/lastfm)
 chmod 700 ~/.config/secrets/lastfm
-(umask 077 && pbpaste > ~/.config/secrets/lastfm/api-key)      # copy the API key first
-(umask 077 && pbpaste > ~/.config/secrets/lastfm/api-secret)   # then copy the shared secret
+```
+
+Copy the **API Key** to the clipboard, then run:
+
+```bash
+(umask 077 && pbpaste > ~/.config/secrets/lastfm/api-key)
+```
+
+Copy the **Shared Secret** to the clipboard, then run:
+
+```bash
+(umask 077 && pbpaste > ~/.config/secrets/lastfm/api-secret)
 chmod 600 ~/.config/secrets/lastfm/*
 ```
 
@@ -51,7 +61,8 @@ afterwards.)
 The session key authenticates your account. This is a one-time process. Run the shipped script
 by full path with an isolated interpreter; it reads the key and secret from the files above (no
 secret pasted into a script left on disk), opens nothing by itself, and saves the session key and
-username as 0600 files without printing them:
+username as 0600 files. It prints the sign-in address (which carries the public API key and a
+one-time token) and your username, never the shared secret or the session key:
 
 ```bash
 /usr/bin/python3 -I ~/.claude/skills/scrobble/scrobble.py auth

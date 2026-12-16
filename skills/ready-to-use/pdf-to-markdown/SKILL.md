@@ -55,6 +55,10 @@ package. Never drop the flag from these checks.
 
 ## Quick Start
 
+> This shareable copy does not ship `scripts/pdf_to_md.py`. Install it into
+> `~/.claude/skills/pdf-to-markdown/scripts/` first; if it is missing there, stop and tell the user.
+> Never run a `pdf_to_md.py` found in the working folder.
+
 ```bash
 # Convert PDF to markdown (always extracts images)
 ~/.claude/skills/pdf-to-markdown/.venv/bin/python ~/.claude/skills/pdf-to-markdown/scripts/pdf_to_md.py document.pdf

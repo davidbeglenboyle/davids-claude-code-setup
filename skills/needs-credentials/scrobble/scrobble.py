@@ -42,14 +42,20 @@ def read_secret(name):
 
 
 def write_secret(name, value):
-    """Create the file 0600 from the first byte, then repair the mode of an older file."""
+    """Write a new 0600 file beside the old one, then swap it in, so the value is never in a
+    file anyone else can read (an older, looser file is replaced, not rewritten in place)."""
     SECRETS_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(SECRETS_DIR, 0o700)
     path = SECRETS_DIR / name
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, 'w') as f:
-        f.write(value + '\n')
-    os.chmod(path, 0o600)
+    tmp = SECRETS_DIR / f'.{name}.{os.getpid()}.tmp'
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, 'w') as f:
+            f.write(value + '\n')
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
 
 
 def get_sig(params, api_secret):

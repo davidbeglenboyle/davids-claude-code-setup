@@ -3,8 +3,8 @@ Fetch LinkedIn posts AND comments-on-others for a list of people using the Voyag
 Authenticates via Chrome browser cookies (no stored credentials).
 
 Usage (always by full path, with the skill's isolated interpreter, never from the project folder):
-    PY="~/.local/venvs/linkedin-posts/bin/python -I"
-    $PY ~/.claude/skills/linkedin-posts/fetch_posts.py --config ~/.config/linkedin-posts/partners.json --output ~/linkedin-posts/
+    PY="$HOME/.local/venvs/linkedin-posts/bin/python"
+    "$PY" -I "$HOME/.claude/skills/linkedin-posts/fetch_posts.py" --config "$HOME/.config/linkedin-posts/partners.json" --output "$HOME/linkedin-posts/"
     ... --max-posts 20 | --person example-slug | --no-comments | --max-profiles 20
 
 -I keeps the working folder off the import path, so a planted linkedin_posts_lib.py, datetime.py
