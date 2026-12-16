@@ -57,11 +57,13 @@ Both packages:
 
 Open Chrome and make sure you're logged into linkedin.com. You can close the tab afterwards — cookies persist. You do NOT need to leave Chrome running while the script executes.
 
-### 4. (macOS only) Grant Python access to Chrome's cookie store
+### 4. (macOS only) Allow access to Chrome's cookie key
 
-On macOS, Chrome stores cookies in an encrypted SQLite database, and decryption requires access to your Keychain. The first time you run `fetch_posts.py`, macOS will prompt:
+On macOS, Chrome stores cookies in an encrypted SQLite database, and decryption requires the "Chrome Safe Storage" key in your Keychain. The first time you run `fetch_posts.py`, macOS will prompt with something like:
 
-> "Python wants to use your confidential information stored in 'Chrome' in your keychain."
+> "<program> wants to use your confidential information stored in 'Chrome Safe Storage' in your keychain."
+
+The program named depends on how the cookie library reads the key (it may be Python or the system `security` tool).
 
 Click **Allow** (once), not **Always Allow**. "Always Allow" gives the program named in the prompt a standing right to read the key that decrypts every cookie in your Chrome profile, for anything that ever runs it, not just this skill. A virtual environment does not narrow that grant. Allowing once means a prompt on each run, which is the safer trade. If you click **Deny**, that run fails; run it again and choose **Allow**. Never delete the "Chrome Safe Storage" entry from Keychain Access to clear a refusal: Chrome would make a new key and could no longer read the cookies and passwords it has already saved.
 

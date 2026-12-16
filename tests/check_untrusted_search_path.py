@@ -127,9 +127,12 @@ try:
                    '{"url": "https://www.linkedin.com/voyager/api/graphql?variables=voyagerFeedDashProfileUpdates&queryId=other.1"}\n'
                    '{"url": "https://www.linkedin.com/voyager/api/graphql?variables=x&queryId=' + c_id + '"}\n'
                    '{"url": "https://www.linkedin.com/voyager/api/graphql?queryId=' + p_id + '&variables=(memberIdentity:x)"}\n'
+                   '{"url": "https://["}\n'
+                   '{"url": "https://www.linkedin.com/voyager/api/graphql-extra?queryId=voyagerFeedDashProfileUpdates.' + 'd' * 32 + '"}\n'
+                   '{"url": "https://www.linkedin.com/voyager/api/graphql?queryId=voyagerFeedDashProfileUpdates.' + 'e' * 32 + '%0A"}\n'
                    'not json\n')
     r = run([PY, '-I', str(SKILLS / 'needs-credentials/linkedin-posts/extract_query_ids.py'), str(cap)], proj)
-    check(r.returncode == 0 and repr(c_id) in r.stdout and repr(p_id) in r.stdout and 'c' * 32 not in r.stdout
+    check(r.returncode == 0 and repr(c_id) in r.stdout and repr(p_id) in r.stdout and 'c' * 32 not in r.stdout and 'd' * 32 not in r.stdout and 'e' * 32 not in r.stdout
           and not marker.exists(),
           'extract_query_ids.py -I finds both ids, skips null, foreign-host and look-alike URLs, ignores planted json')
     marker.unlink(missing_ok=True)

@@ -190,10 +190,10 @@ Install these into the skill's own folder (see SKILL.md, Dependencies), never in
 - `playwright`
 - `sharp`
 
-**Load every package through the skill folder, never with a bare `require('pptxgenjs')`.** A build
-script lives in the project folder, and Node resolves a bare `require` from the `node_modules`
-beside and above that script first, so a `node_modules/pptxgenjs` planted in the project (or any
-folder above it) would run instead of the real one. `createRequire` anchored on the installed
+**Load every package through the skill folder, never with a bare `require('pptxgenjs')`.** Node
+resolves a bare `require` from the `node_modules` beside and above the build script first, so a
+build script sitting in (or under) a project folder would pick up a `node_modules/pptxgenjs`
+planted there instead of the real one. `createRequire` anchored on the installed
 `html2pptx.js` resolves from `~/.claude/skills/pptx/node_modules` instead, and the check below
 refuses anything that resolves outside the skill folder (Node's global fallbacks, `NODE_PATH`, a
 symlink pointing elsewhere):

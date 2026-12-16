@@ -22,8 +22,12 @@ WANTED = {
 
 def query_id(url):
     """The queryId of a LinkedIn GraphQL request, or None."""
-    parts = urlsplit(url)
-    if parts.hostname not in ('www.linkedin.com', 'linkedin.com') or '/voyager/api/graphql' not in parts.path:
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        return None, ''
+    if host not in ('www.linkedin.com', 'linkedin.com') or parts.path != '/voyager/api/graphql':
         return None, ''
     q = parse_qs(parts.query)
     ids = q.get('queryId', [])
@@ -52,9 +56,9 @@ def main(argv=None):
             qid, variables = query_id(u)
             if not qid:
                 continue
-            if WANTED['COMMENTS_QUERY_ID'].match(qid):
+            if WANTED['COMMENTS_QUERY_ID'].fullmatch(qid):
                 found['COMMENTS_QUERY_ID'] = qid
-            if WANTED['PROFILES_QUERY_ID'].match(qid) and 'memberIdentity' in variables:
+            if WANTED['PROFILES_QUERY_ID'].fullmatch(qid) and 'memberIdentity' in variables:
                 found['PROFILES_QUERY_ID'] = qid
     for name in ('PROFILES_QUERY_ID', 'COMMENTS_QUERY_ID'):
         print(f'{name} = {found[name]!r}' if name in found else f'{name}: not found in capture')
