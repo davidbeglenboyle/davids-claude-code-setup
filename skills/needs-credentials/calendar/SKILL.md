@@ -19,6 +19,28 @@ Credentials: `~/.config/google-calendar/`
 - `credentials.json` — OAuth client config (see SETUP.md)
 - `token.json` — Auth token (auto-refreshes)
 
+Python environment: `~/.local/venvs/google-calendar/` (see SETUP.md step 5)
+
+## Running calendar code safely
+
+Run every Python snippet in this skill with the calendar's own Python environment, in isolated
+mode, fed on standard input:
+
+```bash
+~/.local/venvs/google-calendar/bin/python -I - <<'CALENDAR_PY'
+# ...the snippet...
+CALENDAR_PY
+```
+
+* `-I` keeps the current folder (and `PYTHONPATH` and your user site-packages) off the import
+  path. Without it, a file or folder named `google`, `googleapiclient`, `zoneinfo` or `datetime`
+  in the project you happen to be working in would be imported instead of the real module, inside
+  the process that is about to load your calendar token.
+* Never run calendar code with a bare `python3 -c`, `python3 -`, or a scratch `.py` file saved in
+  the project folder.
+* If `~/.local/venvs/google-calendar` does not exist, stop and point the user to SETUP.md step 5.
+  Do not fall back to another interpreter.
+
 ## Quick Python Access
 
 ```python
@@ -71,6 +93,8 @@ When given flight details (from email or text):
 
 ## Timezone Reference
 
+Run this the same way (`~/.local/venvs/google-calendar/bin/python -I -`).
+
 ```python
 from zoneinfo import ZoneInfo
 from datetime import datetime
@@ -100,4 +124,8 @@ You can create helper scripts for recurring tasks:
 | `adjust_sleep_for_travel.py` | Shift sleep blocks to local timezone for trips |
 | `add_travel_blocks.py` | Add buffer time before/after all flights |
 
-Store in `~/.config/google-calendar/` alongside credentials.
+Store in `~/.config/google-calendar/` alongside credentials, and run them by full path with the
+same isolated interpreter, never from the project folder:
+`~/.local/venvs/google-calendar/bin/python -I ~/.config/google-calendar/add_travel_blocks.py`.
+Under `-I` a script's own folder is not on the import path either, so keep each helper
+self-contained.

@@ -12,6 +12,12 @@ This guide covers essential PDF processing operations using Python libraries and
 
 ## Quick Start
 
+> **Running these Python examples:** save the code as a file outside the project folder and run
+> it by full path in isolated mode (`<python> -I /full/path/to/script.py`, where `<python>` is the
+> interpreter or virtual environment that has the PDF libraries installed), never as `python3 -c`,
+> `python3 -` or a scratch file inside the project. Otherwise a file in the project named like a
+> module the code imports (`pypdf.py`, `pdfplumber.py`) runs instead of the real one, as you.
+
 ```python
 from pypdf import PdfReader, PdfWriter
 

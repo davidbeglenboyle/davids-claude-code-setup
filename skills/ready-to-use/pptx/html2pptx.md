@@ -90,10 +90,11 @@ Every HTML slide must include proper body dimensions:
 **Rasterizing Icons with Sharp:**
 
 ```javascript
-const React = require('react');
-const ReactDOMServer = require('react-dom/server');
-const sharp = require('sharp');
-const { FaHome } = require('react-icons/fa');
+// skillRequire as set up under Dependencies: never a bare require from the project folder
+const React = skillRequire('react');
+const ReactDOMServer = skillRequire('react-dom/server');
+const sharp = skillRequire('sharp');
+const { FaHome } = skillRequire('react-icons/fa');
 
 async function rasterizeIconPng(IconComponent, color, size = "256", filename) {
   const svgString = ReactDOMServer.renderToStaticMarkup(
@@ -116,7 +117,7 @@ const iconPath = await rasterizeIconPng(FaHome, "4472c4", "256", "home-icon.png"
 **Rasterizing Gradients with Sharp:**
 
 ```javascript
-const sharp = require('sharp');
+const sharp = skillRequire('sharp');  // see Dependencies
 
 async function createGradientBackground(filename) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="562.5">
@@ -184,16 +185,44 @@ h1 { color: #2d3748; font-size: 32pt; }
 
 ### Dependencies
 
-These libraries have been globally installed and are available to use:
+Install these into the skill's own folder (see SKILL.md, Dependencies), never into the project:
 - `pptxgenjs`
 - `playwright`
 - `sharp`
 
+**Load every package through the skill folder, never with a bare `require('pptxgenjs')`.** A build
+script lives in the project folder, and Node resolves a bare `require` from the `node_modules`
+beside and above that script first, so a `node_modules/pptxgenjs` planted in the project (or any
+folder above it) would run instead of the real one. `createRequire` anchored on the installed
+`html2pptx.js` resolves from `~/.claude/skills/pptx/node_modules` instead, and the check below
+refuses anything that resolves outside the skill folder (Node's global fallbacks, `NODE_PATH`, a
+symlink pointing elsewhere):
+
+```javascript
+const path = require('path');
+const fs = require('fs');
+const { createRequire } = require('module');
+const SKILL_DIR = fs.realpathSync(path.join(require('os').homedir(), '.claude/skills/pptx'));
+const fromSkill = createRequire(path.join(SKILL_DIR, 'scripts/html2pptx.js'));
+function skillRequire(name) {
+  const file = fs.realpathSync(fromSkill.resolve(name));
+  if (!file.startsWith(SKILL_DIR + path.sep)) {
+    throw new Error(`${name} resolved outside the pptx skill folder (${file}); install it there`);
+  }
+  return fromSkill(file);
+}
+```
+
+If `skillRequire` cannot find a package, or refuses one, stop and install it into the skill
+folder; never fall back to a bare `require` or to the project's `node_modules`. Run build scripts
+with plain `node build.js` (no `NODE_OPTIONS` or `NODE_PATH` set by the project).
+
 ### Basic Usage
 
 ```javascript
-const pptxgen = require('pptxgenjs');
-const html2pptx = require(process.env.HOME + '/.claude/skills/pptx/scripts/html2pptx.js');
+// (the skillRequire set-up from Dependencies above goes first)
+const pptxgen = skillRequire('pptxgenjs');
+const html2pptx = skillRequire(path.join(SKILL_DIR, 'scripts/html2pptx.js'));
 
 const pptx = new pptxgen();
 pptx.layout = 'LAYOUT_16x9';  // Must match HTML body dimensions
@@ -260,8 +289,9 @@ slide.addChart(pptx.charts.LINE, data, chartArea);
 ### Complete Example
 
 ```javascript
-const pptxgen = require('pptxgenjs');
-const html2pptx = require(process.env.HOME + '/.claude/skills/pptx/scripts/html2pptx.js');
+// (the skillRequire set-up from Dependencies goes first)
+const pptxgen = skillRequire('pptxgenjs');
+const html2pptx = skillRequire(path.join(SKILL_DIR, 'scripts/html2pptx.js'));
 
 async function createPresentation() {
     const pptx = new pptxgen();

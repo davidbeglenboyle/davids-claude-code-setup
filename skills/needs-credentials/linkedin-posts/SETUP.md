@@ -34,17 +34,19 @@ Or, if you're pulling this repo from git, symlink instead:
 ln -s "$(pwd)/skills/needs-credentials/linkedin-posts" ~/.claude/skills/linkedin-posts
 ```
 
-### 2. Install Python dependencies
+### 2. Install Python dependencies into the skill's own environment
 
 ```bash
-pip3 install --user linkedin-api browser_cookie3
+# Run from your home folder: creating an environment from inside a project folder lets files
+# planted there run during the install.
+cd ~
+/usr/bin/python3 -I -m venv ~/.local/venvs/linkedin-posts
+~/.local/venvs/linkedin-posts/bin/python -I -m pip install linkedin-api browser_cookie3
 ```
 
-On macOS with Homebrew Python, you may need `--break-system-packages`:
-
-```bash
-pip3 install --break-system-packages --user linkedin-api browser_cookie3
-```
+Every command in SKILL.md runs scripts with this interpreter in isolated mode (`-I`), by full
+path. Isolated mode ignores packages installed with `pip install --user`, which is why the
+packages go into this environment instead.
 
 Both packages:
 
@@ -61,17 +63,17 @@ On macOS, Chrome stores cookies in an encrypted SQLite database, and decryption 
 
 > "Python wants to use your confidential information stored in 'Chrome' in your keychain."
 
-Click **Allow** (once), not **Always Allow**. "Always Allow" gives that Python binary a standing right to read the key that decrypts every cookie in your Chrome profile, for any script you ever run with it, not just this skill. Allowing once means a prompt on each run, which is the safer trade. If you want no prompts, run the skill from a dedicated Python virtual environment and grant "Always Allow" only to that interpreter, never to the system or Homebrew Python. If you click **Deny**, future runs will fail silently and you'll need to reset the Keychain entry for Chrome Safe Storage.
+Click **Allow** (once), not **Always Allow**. "Always Allow" gives that Python program a standing right to read the key that decrypts every cookie in your Chrome profile, for any script you ever run with it, not just this skill. A virtual environment does not narrow that: its `python` is the same signed Python program as the one it was made from, so macOS treats a grant to one as a grant to both. Allowing once means a prompt on each run, which is the safer trade. If you click **Deny**, future runs will fail silently and you'll need to reset the Keychain entry for Chrome Safe Storage.
 
 ## Test
 
 Run the skill against a single public person to verify it works:
 
 ```bash
-cd ~/.claude/skills/linkedin-posts
-python3 fetch_posts.py \
-    --config partners.example.json \
-    --output /tmp/linkedin-test \
+TEST_OUT="$(mktemp -d)"   # a new private folder, not a fixed shared /tmp path
+~/.local/venvs/linkedin-posts/bin/python -I ~/.claude/skills/linkedin-posts/fetch_posts.py \
+    --config ~/.claude/skills/linkedin-posts/partners.example.json \
+    --output "$TEST_OUT" \
     --max-posts 5
 ```
 
@@ -85,7 +87,7 @@ Authenticated!
 [1/1] Example Person (example-slug)...
   Got 5 posts, 3 comments-on-others
 
-Done! 5 posts + 3 comments from 1 partners saved to /tmp/linkedin-test/2026-04-11.json
+Done! 5 posts + 3 comments from 1 partners saved to /var/folders/.../2026-04-11.json
 
 Summary:
   Example Person: 4 original, 1 reshares, 3 comments, 127 likes

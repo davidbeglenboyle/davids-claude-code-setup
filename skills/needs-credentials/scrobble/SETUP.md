@@ -30,129 +30,43 @@ If you don't have one:
 4. You'll see your **API Key** and **Shared Secret**
 5. Save both securely
 
-### 3. Get a Session Key
+### 3. Store the API Key and Secret
 
-The session key authenticates your account. This is a one-time process.
-
-**Method 1: Web Authentication (Recommended)**
-
-1. Create this auth script:
-
-```python
-#!/usr/bin/env python3
-"""Get Last.fm session key via web auth."""
-import hashlib
-import urllib.request
-import urllib.parse
-import json
-import webbrowser
-from pathlib import Path
-
-# Your API credentials (from step 2)
-API_KEY = "YOUR_API_KEY_HERE"
-API_SECRET = "YOUR_API_SECRET_HERE"
-
-API_URL = "https://ws.audioscrobbler.com/2.0/"
-
-def get_sig(params):
-    sig_string = ''.join(f'{k}{params[k]}' for k in sorted(params))
-    sig_string += API_SECRET
-    return hashlib.md5(sig_string.encode()).hexdigest()
-
-def api_call(method, params, post=False):
-    params['method'] = method
-    params['api_key'] = API_KEY
-    params['api_sig'] = get_sig(params)
-    params['format'] = 'json'
-
-    data = urllib.parse.urlencode(params).encode()
-    if post:
-        req = urllib.request.Request(API_URL, data=data)
-    else:
-        req = urllib.request.Request(f'{API_URL}?{data.decode()}')
-
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read())
-
-# Step 1: Get auth token
-result = api_call('auth.getToken', {})
-token = result['token']
-
-# Step 2: User authorizes in browser
-auth_url = f"https://www.last.fm/api/auth/?api_key={API_KEY}&token={token}"
-print(f"Opening browser for authorization...")
-print(f"URL: {auth_url}")
-webbrowser.open(auth_url)
-
-input("\nPress Enter after authorizing in the browser...")
-
-# Step 3: Get session key
-result = api_call('auth.getSession', {'token': token})
-session_key = result['session']['key']
-username = result['session']['name']
-
-print(f"\n✅ Success!")
-print(f"Username: {username}")
-print(f"Session Key: {session_key}")
-print(f"\nSave this session key - you won't need to do this again.")
-```
-
-2. Replace `YOUR_API_KEY_HERE` and `YOUR_API_SECRET_HERE`
-3. Run: `python3 lastfm_auth.py`
-4. Authorize in the browser when it opens
-5. Copy the session key from the output
-
-### 4. Store Credentials
+Create the files private from the start (`umask 077`), so they are never readable by other
+accounts on the Mac, even for a moment:
 
 ```bash
-# Create secrets directory
-mkdir -p ~/.config/secrets/lastfm
-
-# Save each credential
-echo "YOUR_API_KEY" > ~/.config/secrets/lastfm/api-key
-echo "YOUR_API_SECRET" > ~/.config/secrets/lastfm/api-secret
-echo "YOUR_SESSION_KEY" > ~/.config/secrets/lastfm/session-key
-echo "YOUR_USERNAME" > ~/.config/secrets/lastfm/username
-
-# Set permissions
+(umask 077 && mkdir -p ~/.config/secrets/lastfm)
 chmod 700 ~/.config/secrets/lastfm
+(umask 077 && pbpaste > ~/.config/secrets/lastfm/api-key)      # copy the API key first
+(umask 077 && pbpaste > ~/.config/secrets/lastfm/api-secret)   # then copy the shared secret
 chmod 600 ~/.config/secrets/lastfm/*
 ```
 
+(Pasting from the clipboard keeps the secret out of your shell history. Clear the clipboard
+afterwards.)
+
+### 4. Get a Session Key
+
+The session key authenticates your account. This is a one-time process. Run the shipped script
+by full path with an isolated interpreter; it reads the key and secret from the files above (no
+secret pasted into a script left on disk), opens nothing by itself, and saves the session key and
+username as 0600 files without printing them:
+
+```bash
+/usr/bin/python3 -I ~/.claude/skills/scrobble/scrobble.py auth
+```
+
+Open the address it prints, allow access, then press Enter.
+
 ### 5. Test the Setup
 
-```python
-from pathlib import Path
-import hashlib
-import urllib.request
-import urllib.parse
-import json
-
-SECRETS_DIR = Path.home() / '.config' / 'secrets' / 'lastfm'
-API_KEY = (SECRETS_DIR / 'api-key').read_text().strip()
-API_SECRET = (SECRETS_DIR / 'api-secret').read_text().strip()
-SESSION_KEY = (SECRETS_DIR / 'session-key').read_text().strip()
-
-def get_sig(params):
-    sig_string = ''.join(f'{k}{params[k]}' for k in sorted(params))
-    sig_string += API_SECRET
-    return hashlib.md5(sig_string.encode()).hexdigest()
-
-# Test: get user info
-params = {
-    'method': 'user.getInfo',
-    'api_key': API_KEY,
-    'sk': SESSION_KEY,
-}
-params['api_sig'] = get_sig(params)
-params['format'] = 'json'
-
-url = f"https://ws.audioscrobbler.com/2.0/?{urllib.parse.urlencode(params)}"
-with urllib.request.urlopen(url) as resp:
-    data = json.loads(resp.read())
-    print(f"✅ Connected as: {data['user']['name']}")
-    print(f"Playcount: {data['user']['playcount']}")
+```bash
+/usr/bin/python3 -I ~/.claude/skills/scrobble/scrobble.py test
 ```
+
+It prints the account name and play count. Run it from any folder: `-I` keeps that folder off
+Python's import path, so nothing planted there can run while your secrets are loaded.
 
 ## Multi-Machine Setup
 
@@ -196,7 +110,7 @@ When setting this up via Claude Code:
 
 1. Cannot create Last.fm account — user must do this
 2. Cannot authorize API access — requires browser interaction
-3. Can help store credentials once user provides them
-4. Can test API connection and run scrobbles
+3. Can help store credentials once user provides them (never by putting a secret on a command line)
+4. Can test the connection and run scrobbles, always with `/usr/bin/python3 -I ~/.claude/skills/scrobble/scrobble.py`, never inline or from the project folder
 
-Tell the user: "Please create a Last.fm API application and run the auth script to get a session key. Once you have the API key, secret, and session key, I can help you configure everything."
+Tell the user: "Please create a Last.fm API application and save its API key and shared secret as in step 3. Then run the auth step and I can check everything works."

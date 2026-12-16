@@ -40,12 +40,17 @@ cd ~/.claude/skills/pdf-to-markdown && uv venv .venv && uv pip install --python 
 ```
 
 ### Verify Installation
+
+`-I` (isolated mode) matters here: with a plain `-c`, Python looks in the current folder first, so
+a `pymupdf.py` or `docling/` planted in the project you are in would run instead of the real
+package. Never drop the flag from these checks.
+
 ```bash
 # Verify fast mode:
-~/.claude/skills/pdf-to-markdown/.venv/bin/python -c "import pymupdf; import pymupdf4llm; print('OK')"
+~/.claude/skills/pdf-to-markdown/.venv/bin/python -I -c "import pymupdf; import pymupdf4llm; print('OK')"
 
 # Verify docling mode:
-~/.claude/skills/pdf-to-markdown/.venv/bin/python -c "import pymupdf; import docling; import docling_core; print('OK')"
+~/.claude/skills/pdf-to-markdown/.venv/bin/python -I -c "import pymupdf; import docling; import docling_core; print('OK')"
 ```
 
 ## Quick Start
